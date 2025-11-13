@@ -1,0 +1,81 @@
+# Build stage
+FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+ARG BUILD_CONFIGURATION=Release
+WORKDIR /src
+
+# Copy solution and project files
+COPY ["src/TaskManagementSystem.Domain.Shared/TaskManagementSystem.Domain.Shared.csproj", "src/TaskManagementSystem.Domain.Shared/"]
+COPY ["src/TaskManagementSystem.Domain/TaskManagementSystem.Domain.csproj", "src/TaskManagementSystem.Domain/"]
+COPY ["src/TaskManagementSystem.Application.Contracts/TaskManagementSystem.Application.Contracts.csproj", "src/TaskManagementSystem.Application.Contracts/"]
+COPY ["src/TaskManagementSystem.Application/TaskManagementSystem.Application.csproj", "src/TaskManagementSystem.Application/"]
+COPY ["src/TaskManagementSystem.EntityFrameworkCore/TaskManagementSystem.EntityFrameworkCore.csproj", "src/TaskManagementSystem.EntityFrameworkCore/"]
+COPY ["src/TaskManagementSystem.HttpApi/TaskManagementSystem.HttpApi.csproj", "src/TaskManagementSystem.HttpApi/"]
+COPY ["src/TaskManagementSystem.HttpApi.Host/TaskManagementSystem.HttpApi.Host.csproj", "src/TaskManagementSystem.HttpApi.Host/"]
+
+# Restore dependencies
+RUN dotnet restore "src/TaskManagementSystem.HttpApi.Host/TaskManagementSystem.HttpApi.Host.csproj"
+
+# Copy all source files
+COPY . .
+
+# Build with optimizations
+WORKDIR "/src/src/TaskManagementSystem.HttpApi.Host"
+RUN dotnet build "TaskManagementSystem.HttpApi.Host.csproj" \
+    -c $BUILD_CONFIGURATION \
+    -o /app/build \
+    --no-restore
+
+# Publish stage with trimming and ReadyToRun
+FROM build AS publish
+ARG BUILD_CONFIGURATION=Release
+RUN dotnet publish "TaskManagementSystem.HttpApi.Host.csproj" \
+    -c $BUILD_CONFIGURATION \
+    -o /app/publish \
+    /p:UseAppHost=false \
+    /p:PublishTrimmed=false \
+    /p:PublishReadyToRun=true \
+    /p:PublishReadyToRunShowWarnings=true \
+    --no-restore
+
+# Runtime stage - optimized
+FROM mcr.microsoft.com/dotnet/aspnet:8.0-alpine AS final
+WORKDIR /app
+
+# Install runtime dependencies (Alpine Linux)
+RUN apk add --no-cache \
+    icu-libs \
+    postgresql-client \
+    curl \
+    tzdata
+
+# Create non-root user
+RUN addgroup -g 1000 appuser && \
+    adduser -D -u 1000 -G appuser appuser
+
+# Copy published application
+COPY --from=publish /app/publish .
+
+# Set ownership
+RUN chown -R appuser:appuser /app
+
+# Switch to non-root user
+USER appuser
+
+# Expose ports
+EXPOSE 8080
+EXPOSE 8081
+
+# Environment variables - Production optimizations
+ENV ASPNETCORE_URLS=http://+:8080 \
+    ASPNETCORE_ENVIRONMENT=Production \
+    DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=false \
+    DOTNET_EnableDiagnostics=0 \
+    COMPlus_EnableDiagnostics=0 \
+    DOTNET_gcServer=1
+
+# Health check with shorter intervals for production
+HEALTHCHECK --interval=15s --timeout=5s --start-period=45s --retries=5 \
+    CMD curl --fail http://localhost:8080/health || exit 1
+
+# Entry point
+ENTRYPOINT ["dotnet", "TaskManagementSystem.HttpApi.Host.dll"]

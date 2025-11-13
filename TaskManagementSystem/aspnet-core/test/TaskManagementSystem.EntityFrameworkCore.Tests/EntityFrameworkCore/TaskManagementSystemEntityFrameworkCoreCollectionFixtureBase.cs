@@ -1,0 +1,9 @@
+﻿using TaskManagementSystem.EntityFrameworkCore;
+using Xunit;
+
+namespace TaskManagementSystem.EntityFrameworkCore;
+
+public class TaskManagementSystemEntityFrameworkCoreCollectionFixtureBase : ICollectionFixture<TaskManagementSystemEntityFrameworkCoreFixture>
+{
+
+}

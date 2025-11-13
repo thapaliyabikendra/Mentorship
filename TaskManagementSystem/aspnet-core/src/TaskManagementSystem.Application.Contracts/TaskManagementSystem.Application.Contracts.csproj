@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <Import Project="..\..\common.props" />
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <RootNamespace>TaskManagementSystem</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\TaskManagementSystem.Domain.Shared\TaskManagementSystem.Domain.Shared.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Volo.Abp.ObjectExtending" Version="8.3.4" />
+    <PackageReference Include="Volo.Abp.Account.Application.Contracts" Version="8.3.4" />
+    <PackageReference Include="Volo.Abp.Identity.Application.Contracts" Version="8.3.4" />
+    <PackageReference Include="Volo.Abp.PermissionManagement.Application.Contracts" Version="8.3.4" />
+    <PackageReference Include="Volo.Abp.TenantManagement.Application.Contracts" Version="8.3.4" />
+    <PackageReference Include="Volo.Abp.FeatureManagement.Application.Contracts" Version="8.3.4" />
+    <PackageReference Include="Volo.Abp.SettingManagement.Application.Contracts" Version="8.3.4" />
+	<PackageReference Include="FluentValidation" Version="11.9.0" />
+	<PackageReference Include="FluentValidation.DependencyInjectionExtensions" Version="11.9.0" />
+  </ItemGroup>
+
+</Project>

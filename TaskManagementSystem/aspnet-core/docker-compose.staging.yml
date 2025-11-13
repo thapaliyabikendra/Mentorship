@@ -1,0 +1,50 @@
+version: '3.8'
+
+services:
+  taskmanagement-api:
+    build:
+      context: .
+      dockerfile: Dockerfile.Staging
+    container_name: taskmanagement-api-staging
+    ports:
+      - "8080:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Staging
+      - ConnectionStrings__Default=${DB_CONNECTION_STRING}
+      - Redis__Configuration=${REDIS_CONNECTION_STRING}
+      - AuthServer__Authority=${AUTH_SERVER_AUTHORITY}
+      - AuthServer__RequireHttpsMetadata=true
+    depends_on:
+      - postgres
+      - redis
+    restart: unless-stopped
+    networks:
+      - taskmanagement-network
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: taskmanagement-postgres-staging
+    environment:
+      - POSTGRES_DB=TaskManagementSystem_Staging
+      - POSTGRES_USER=${DB_USER}
+      - POSTGRES_PASSWORD=${DB_PASSWORD}
+    volumes:
+      - postgres-staging-data:/var/lib/postgresql/data
+    networks:
+      - taskmanagement-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: taskmanagement-redis-staging
+    volumes:
+      - redis-staging-data:/data
+    networks:
+      - taskmanagement-network
+
+volumes:
+  postgres-staging-data:
+  redis-staging-data:
+
+networks:
+  taskmanagement-network:
+    driver: bridge

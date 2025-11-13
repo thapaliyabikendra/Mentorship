@@ -1,0 +1,44 @@
+version: '3.8'
+
+services:
+  taskmanagement-api:
+    build:
+      context: .
+      dockerfile: Dockerfile.Production
+    container_name: taskmanagement-api-prod
+    ports:
+      - "80:8080"
+      - "443:8081"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ConnectionStrings__Default=${DB_CONNECTION_STRING}
+      - Redis__Configuration=${REDIS_CONNECTION_STRING}
+      - AuthServer__Authority=${AUTH_SERVER_AUTHORITY}
+      - AuthServer__RequireHttpsMetadata=true
+      - StringEncryption__DefaultPassPhrase=${ENCRYPTION_PASSPHRASE}
+    restart: always
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 2G
+        reservations:
+          cpus: '1'
+          memory: 1G
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 45s
+    networks:
+      - taskmanagement-network
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  taskmanagement-network:
+    driver: bridge

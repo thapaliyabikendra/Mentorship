@@ -1,0 +1,39 @@
+# Development Dockerfile with hot reload support
+FROM mcr.microsoft.com/dotnet/sdk:8.0 AS development
+WORKDIR /src
+
+# Install tools for development
+RUN dotnet tool install --global dotnet-ef
+RUN dotnet tool install --global dotnet-aspnet-codegenerator
+ENV PATH="${PATH}:/root/.dotnet/tools"
+
+# Copy solution and project files
+COPY ["src/TaskManagementSystem.Domain.Shared/TaskManagementSystem.Domain.Shared.csproj", "src/TaskManagementSystem.Domain.Shared/"]
+COPY ["src/TaskManagementSystem.Domain/TaskManagementSystem.Domain.csproj", "src/TaskManagementSystem.Domain/"]
+COPY ["src/TaskManagementSystem.Application.Contracts/TaskManagementSystem.Application.Contracts.csproj", "src/TaskManagementSystem.Application.Contracts/"]
+COPY ["src/TaskManagementSystem.Application/TaskManagementSystem.Application.csproj", "src/TaskManagementSystem.Application/"]
+COPY ["src/TaskManagementSystem.EntityFrameworkCore/TaskManagementSystem.EntityFrameworkCore.csproj", "src/TaskManagementSystem.EntityFrameworkCore/"]
+COPY ["src/TaskManagementSystem.HttpApi/TaskManagementSystem.HttpApi.csproj", "src/TaskManagementSystem.HttpApi/"]
+COPY ["src/TaskManagementSystem.HttpApi.Host/TaskManagementSystem.HttpApi.Host.csproj", "src/TaskManagementSystem.HttpApi.Host/"]
+
+# Restore dependencies
+RUN dotnet restore "src/TaskManagementSystem.HttpApi.Host/TaskManagementSystem.HttpApi.Host.csproj"
+
+# Copy all source files
+COPY . .
+
+# Set working directory
+WORKDIR "/src/src/TaskManagementSystem.HttpApi.Host"
+
+# Expose ports
+EXPOSE 8080
+EXPOSE 8081
+
+# Environment variables
+ENV ASPNETCORE_URLS=http://+:8080
+ENV ASPNETCORE_ENVIRONMENT=Development
+ENV DOTNET_USE_POLLING_FILE_WATCHER=true
+ENV DOTNET_WATCH_RESTART_ON_RUDE_EDIT=true
+
+# Entry point with hot reload
+ENTRYPOINT ["dotnet", "watch", "run", "--no-launch-profile"]

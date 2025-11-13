@@ -1,0 +1,9 @@
+﻿using Xunit;
+
+namespace TaskManagementSystem.EntityFrameworkCore;
+
+[CollectionDefinition(TaskManagementSystemTestConsts.CollectionDefinitionName)]
+public class TaskManagementSystemEntityFrameworkCoreCollection : ICollectionFixture<TaskManagementSystemEntityFrameworkCoreFixture>
+{
+
+}
